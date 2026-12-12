@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAIR · 커튼콜 외관정리틀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{
+  --accent-l:#F55151;   /* 왼쪽 포인트 컬러 */
+  --accent-r:#F55151;   /* 오른쪽 포인트 컬러 */
+  --sub-r:#7AB7A5;      /* 오른쪽 '한 마디' 컬러 */
+  --gray:#F3F3F3;
+  --line:#DADADA;
+  --ink:#111;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#e9e9ec;font-family:'Pretendard','Noto Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;color:var(--ink)}
+
+/* ---------- 툴바 ---------- */
+#toolbar{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;
+  padding:10px 16px;background:#fff;border-bottom:1px solid #ddd;font-size:13px}
+#toolbar button{font:inherit;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#fafafa;cursor:pointer}
+#toolbar button:hover{background:#f0f0f0}
+#toolbar button.primary{background:#F55151;color:#fff;border-color:#F55151}
+#toolbar label{display:flex;align-items:center;gap:6px;color:#444}
+#toolbar input[type=color]{width:28px;height:28px;border:1px solid #ccc;border-radius:6px;padding:0;background:none;cursor:pointer}
+#toolbar .sep{width:1px;height:22px;background:#ddd}
+#toolbar .hint{color:#888;font-size:12px;margin-left:auto}
+
+/* ---------- 스테이지 ---------- */
+#wrap{width:100%;overflow:hidden;display:flex;justify-content:center;padding:16px 0 40px}
+#scaler{transform-origin:top left}
+#stage{position:relative;width:1400px;height:1050px;background:#fff;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.12)}
+#stage .a{position:absolute}
+[contenteditable]{outline:none;cursor:text;border-radius:3px}
+[contenteditable]:hover{box-shadow:0 0 0 1px rgba(80,140,255,.45)}
+[contenteditable]:focus{box-shadow:0 0 0 2px rgba(80,140,255,.8);background:rgba(80,140,255,.06)}
+.exporting [contenteditable]{box-shadow:none!important;background:none!important}
+.exporting .noexp{display:none!important}
+
+/* 제목 */
+.title{left:0;width:1400px;top:40px;text-align:center;font-size:42px;font-weight:700;letter-spacing:-1px}
+
+/* 이름 알약 */
+.namepill{height:32px;width:320px;top:65px;border:1px solid var(--line);border-radius:16px;background:#fff;display:flex;overflow:hidden}
+.namepill .nm{width:161px;height:100%;background:var(--gray);display:flex;align-items:center;gap:7px;border-radius:16px}
+.namepill .nm b{font-size:15px;font-weight:900}
+.namepill .nm span{font-size:12.5px;color:#666}
+.namepill .info{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:#555;font-weight:300}
+.namepill.l .nm{padding-left:14px}
+.namepill.r{flex-direction:row-reverse}
+.namepill.r .nm{padding-right:24px;justify-content:flex-end}
+.dot{width:9px;height:9px;border-radius:50%;top:57px}
+
+/* 키워드 */
+.kw{width:224px;top:140px;height:31px;border-top:1px solid #222;border-bottom:1px solid #222;display:flex;justify-content:space-around;align-items:center;font-size:13.5px;color:#222}
+.kw span:first-child{font-weight:900;color:#000}
+
+/* 이미지 슬롯 */
+.slot{background:#000;border-radius:10px;overflow:hidden;cursor:pointer;background-size:cover;background-position:center}
+.slot .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#777;font-size:13px;text-align:center;line-height:1.6;pointer-events:none}
+.slot.has .ph{display:none}
+.slot.over{outline:3px dashed #F55151;outline-offset:-3px}
+.slot.thin{border:1px solid #9a9a9a}
+.slot.shadow{box-shadow:3px 3px 6px rgba(0,0,0,.55)}
+.slot .clr{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);color:#333;font-size:14px;line-height:22px;text-align:center;display:none}
+.slot.has:hover .clr{display:block}
+
+/* 납작 캐해 */
+.flat{width:189px;height:32px;border-radius:7px;background:#dadada;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#111;z-index:3}
+
+/* 스와치 */
+.sw{width:19px;height:19px;top:726px;border-radius:3px;overflow:hidden;cursor:pointer;z-index:3}
+.sw input{width:40px;height:40px;margin:-10px;border:0;padding:0;cursor:pointer;opacity:0}
+
+/* 관계 단계 */
+.step{top:764px;transform:translateX(-50%);font-size:13.5px;color:#555;cursor:pointer;user-select:none;white-space:nowrap}
+.step.on{font-weight:900;color:#000}
+.arr{top:767px;transform:translateX(-50%)}
+
+/* 한 마디 / 상대 지칭 */
+.combo{top:808px;width:225px;height:30px;border:1px solid var(--line);border-radius:15px;display:flex;overflow:hidden;background:#fff}
+.combo .who{width:85px;height:100%;background:var(--gray);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13.5px;border-radius:15px;z-index:1}
+.combo .say{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13.5px}
+.combo.r{flex-direction:row-reverse}
+
+/* 상대의 행동 */
+.tab{top:850px;width:149px;height:30px;background:var(--gray);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13.5px;z-index:2}
+.act{top:866px;width:224px;height:86px;border-radius:8px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px;gap:3px;font-size:13.5px;line-height:20px}
+.act .no{display:flex;align-items:center;gap:6px;font-weight:700}
+
+/* 사이드 알약 */
+.sp{height:27px;border-radius:14px;background:var(--gray);display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12.5px;font-weight:700;z-index:4;white-space:nowrap}
+.sp.o{border:1px solid var(--line)}
+
+/* 태그 */
+.tag{width:51px;height:29px;border-radius:8px;color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;z-index:2}
+.cnt{width:130px;font-size:13px;line-height:1.5;min-height:20px;z-index:2}
+.cnt.r{text-align:right}
+
+.foot{left:0;width:1400px;text-align:center;font-size:13px;line-height:17px}
+.foot b{font-weight:900}
+.foot div{display:block}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <button class="primary" id="btnPng">PNG로 저장</button>
+  <button id="btnSave">편집 내용 저장(.json)</button>
+  <button id="btnLoad">불러오기</button>
+  <input type="file" id="fileJson" accept="application/json" hidden>
+  <div class="sep"></div>
+  <label>왼쪽 포인트 <input type="color" id="cL" value="#F55151"></label>
+  <label>오른쪽 포인트 <input type="color" id="cR" value="#F55151"></label>
+  <label>오른쪽 한 마디 <input type="color" id="cS" value="#7AB7A5"></label>
+  <div class="sep"></div>
+  <button id="btnReset">초기화</button>
+  <span class="hint">글자 클릭=수정 · 검은 칸 클릭/드래그=이미지 추가 · 관계 단계/색 네모 클릭=변경 · 자동 저장됨</span>
+</div>
+
+<div id="wrap"><div id="scaler"><div id="stage">
+
+  <!-- 제목 -->
+  <div class="a title" contenteditable="true">PAIR</div>
+
+  <!-- 이름 : 왼쪽 -->
+  <div class="a dot" style="left:146px;background:var(--accent-l)"></div>
+  <div class="a namepill l" style="left:151px">
+    <div class="nm"><b contenteditable="true">이름</b><span contenteditable="true">Name</span></div>
+    <div class="info" contenteditable="true">F/M · 직업/소속 · 동물화</div>
+  </div>
+  <!-- 이름 : 오른쪽 -->
+  <div class="a dot" style="left:1226px;background:var(--accent-r)"></div>
+  <div class="a namepill r" style="left:918px">
+    <div class="nm"><b contenteditable="true">이름</b><span contenteditable="true">Name</span></div>
+    <div class="info" contenteditable="true">F/M · 직업/소속 · 동물화</div>
+  </div>
+
+  <!-- 키워드 -->
+  <div class="a kw" style="left:465px"><span contenteditable="true">키워드</span><span contenteditable="true">키워드</span><span contenteditable="true">키워드</span><span contenteditable="true">키워드</span></div>
+  <div class="a kw" style="left:701px"><span contenteditable="true">키워드</span><span contenteditable="true">키워드</span><span contenteditable="true">키워드</span><span contenteditable="true">키워드</span></div>
+
+  <!-- 이미지 슬롯 -->
+  <div class="a slot" data-slot="L-sub"  style="left:55px;top:113px;width:224px;height:274px"><div class="ph">이미지<br>클릭 또는 드래그</div><div class="clr noexp" title="이미지 제거">×</div></div>
+  <div class="a slot thin" data-slot="L-main" style="left:228px;top:212px;width:225px;height:274px"><div class="ph">이미지<br>클릭 또는 드래그</div><div class="clr noexp" title="이미지 제거">×</div></div>
+  <div class="a slot" data-slot="R-sub" style="left:1112px;top:113px;width:225px;height:274px"><div class="ph">이미지<br>클릭 또는 드래그</div><div class="clr noexp" title="이미지 제거">×</div></div>
+  <div class="a slot thin" data-slot="R-main" style="left:939px;top:212px;width:224px;height:274px"><div class="ph">이미지<br>클릭 또는 드래그</div><div class="clr noexp" title="이미지 제거">×</div></div>
+
+  <!-- 가운데 큰 카드 -->
+  <div class="a slot" data-slot="L-big" style="left:465px;top:188px;width:224px;height:530px"><div class="ph">전신/메인 이미지<br>클릭 또는 드래그</div><div class="clr noexp" title="이미지 제거">×</div></div>
+  <div class="a slot shadow" data-slot="R-big" style="left:701px;top:189px;width:224px;height:529px"><div class="ph">전신/메인 이미지<br>클릭 또는 드래그</div><div class="clr noexp" title="이미지 제거">×</div></div>
+  <div class="a flat" style="left:479px;top:676px" contenteditable="true">납작 캐해</div>
+  <div class="a flat" style="left:719px;top:675px" contenteditable="true">납작 캐해</div>
+
+  <!-- 컬러 스와치 -->
+  <label class="a sw" style="left:466px;background:#F55151"><input type="color" value="#F55151"></label>
+  <label class="a sw" style="left:492px;background:#FFE243"><input type="color" value="#FFE243"></label>
+  <label class="a sw" style="left:517px;background:#FFE6D8"><input type="color" value="#FFE6D8"></label>
+  <label class="a sw" style="left:855px;background:#FFE6D8"><input type="color" value="#FFE6D8"></label>
+  <label class="a sw" style="left:881px;background:#FFE243"><input type="color" value="#FFE243"></label>
+  <label class="a sw" style="left:906px;background:#F55151"><input type="color" value="#F55151"></label>
+
+  <!-- 관계 단계 -->
+  <div class="a step" style="left:572px" contenteditable="true" data-step="1">관계1</div>
+  <svg class="a arr" style="left:644px" width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="6.5" fill="#8d8d8d"/><path d="M5 3.6 8 6.5 5 9.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="a step" style="left:698px" contenteditable="true" data-step="2">관계2</div>
+  <svg class="a arr" style="left:748px" width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="6.5" fill="#8d8d8d"/><path d="M5 3.6 8 6.5 5 9.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="a step on" style="left:820px" contenteditable="true" data-step="3">관계3</div>
+
+  <!-- 상대 지칭 / 한 마디 -->
+  <div class="a combo" style="left:469px">
+    <div class="who" contenteditable="true">상대 지칭</div>
+    <div class="say" contenteditable="true" style="background:var(--accent-l)">한 마디</div>
+  </div>
+  <div class="a combo r" style="left:706px">
+    <div class="who" contenteditable="true">상대 지칭</div>
+    <div class="say" contenteditable="true" style="background:var(--sub-r)">한 마디</div>
+  </div>
+
+  <!-- 상대의 행동 -->
+  <div class="a tab" style="left:508px" contenteditable="true">상대의 행동</div>
+  <div class="a tab" style="left:745px" contenteditable="true">상대의 행동</div>
+  <div class="a act" style="left:470px;background:var(--accent-l)">
+    <div contenteditable="true">어떻게 반응하는지 서술</div>
+    <div class="no"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M2 2l9 9M11 2l-9 9" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span contenteditable="true">이렇게는 안 해요!</span></div>
+  </div>
+  <div class="a act" style="left:707px;background:var(--accent-r)">
+    <div contenteditable="true">어떻게 반응하는지 서술</div>
+    <div class="no"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M2 2l9 9M11 2l-9 9" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span contenteditable="true">이렇게는 안 해요!</span></div>
+  </div>
+
+  <!-- 사이드: 주의사항 (왼쪽) -->
+  <div class="a sp" style="left:49px;top:404px;width:200px">
+    <svg width="17" height="16" viewBox="0 0 17 16"><path d="M8.5 0.8 16.4 15H0.6Z" fill="#E60012"/><rect x="7.7" y="5.2" width="1.7" height="5.2" fill="#fff"/><rect x="7.7" y="11.6" width="1.7" height="1.8" fill="#fff"/></svg>
+    <span contenteditable="true">이거 꼭 있어야 돼요!</span>
+  </div>
+  <div class="a sp o" style="left:78px;top:440px;width:182px">
+    <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="none" stroke="#E60012" stroke-width="1.8"/><path d="M3.5 12.5 12.5 3.5" stroke="#E60012" stroke-width="1.8"/></svg>
+    <span contenteditable="true">이렇게 되면 안 돼요!</span>
+  </div>
+  <!-- 사이드: 주의사항 (오른쪽) -->
+  <div class="a sp" style="left:1131px;top:404px;width:200px">
+    <svg width="17" height="16" viewBox="0 0 17 16"><path d="M8.5 0.8 16.4 15H0.6Z" fill="#E60012"/><rect x="7.7" y="5.2" width="1.7" height="5.2" fill="#fff"/><rect x="7.7" y="11.6" width="1.7" height="1.8" fill="#fff"/></svg>
+    <span contenteditable="true">이거 꼭 있어야 돼요!</span>
+  </div>
+  <div class="a sp o" style="left:1160px;top:440px;width:182px">
+    <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="none" stroke="#E60012" stroke-width="1.8"/><path d="M3.5 12.5 12.5 3.5" stroke="#E60012" stroke-width="1.8"/></svg>
+    <span contenteditable="true">이렇게 되면 안 돼요!</span>
+  </div>
+
+  <!-- HAIR / FACE / BODY (왼쪽) -->
+  <div class="a tag" style="left:54px;top:512px;background:var(--accent-l)" contenteditable="true">HAIR</div>
+  <div class="a cnt" style="left:127px;top:508px" contenteditable="true">내용</div>
+  <div class="a tag" style="left:54px;top:627px;background:var(--accent-l)" contenteditable="true">FACE</div>
+  <div class="a cnt" style="left:127px;top:623px" contenteditable="true">내용</div>
+  <div class="a tag" style="left:54px;top:719px;background:var(--accent-l)" contenteditable="true">BODY</div>
+  <div class="a cnt" style="left:127px;top:715px" contenteditable="true">내용</div>
+  <!-- HAIR / FACE / BODY (오른쪽) -->
+  <div class="a tag" style="left:1286px;top:512px;background:var(--accent-r)" contenteditable="true">HAIR</div>
+  <div class="a cnt r" style="left:1126px;top:508px" contenteditable="true">내용</div>
+  <div class="a tag" style="left:1286px;top:627px;background:var(--accent-r)" contenteditable="true">FACE</div>
+  <div class="a cnt r" style="left:1126px;top:623px" contenteditable="true">내용</div>
+  <div class="a tag" style="left:1286px;top:719px;background:var(--accent-r)" contenteditable="true">BODY</div>
+  <div class="a cnt r" style="left:1126px;top:715px" contenteditable="true">내용</div>
+
+  <!-- 출처 -->
+  <div class="a foot" style="top:988px">
+    <div contenteditable="true" style="display:inline-block"><b>Design</b> smrhigh</div>
+    <div contenteditable="true" style="display:block"><b>Illust</b> 내용</div>
+  </div>
+
+</div></div></div>
+
+<input type="file" id="filePick" accept="image/*" hidden>
+
+<script>
+(function(){
+  const KEY='pair-sheet-v1';
+  const stage=document.getElementById('stage');
+  const scaler=document.getElementById('scaler');
+  const wrap=document.getElementById('wrap');
+  const root=document.documentElement;
+
+  /* ---------- 화면에 맞춰 축소/확대 ---------- */
+  function fit(){
+    const s=Math.min(1,(wrap.clientWidth-16)/1400);
+    scaler.style.transform='scale('+s+')';
+    scaler.style.width=1400*s+'px'; scaler.style.height=1050*s+'px';
+    stage.style.transformOrigin='top left';
+  }
+  scaler.style.transformOrigin='top left';
+  addEventListener('resize',fit); fit();
+
+  /* ---------- 편집 요소에 키 부여 ---------- */
+  const editables=[...stage.querySelectorAll('[contenteditable]')];
+  editables.forEach((el,i)=>el.dataset.k='t'+i);
+  const defaults={};
+  editables.forEach(el=>defaults[el.dataset.k]=el.innerHTML);
+  const swatches=[...stage.querySelectorAll('.sw input')];
+  const defaultSw=swatches.map(i=>i.value);
+  const slots=[...stage.querySelectorAll('.slot')];
+  const cL=document.getElementById('cL'),cR=document.getElementById('cR'),cS=document.getElementById('cS');
+
+  /* ---------- 상태 ---------- */
+  function collect(){
+    const t={};editables.forEach(el=>t[el.dataset.k]=el.innerHTML);
+    const img={};slots.forEach(s=>{if(s.dataset.img)img[s.dataset.slot]=s.dataset.img});
+    const step=(stage.querySelector('.step.on')||{}).dataset?.step||'';
+    return {t,img,step,
+      vars:{l:cL.value,r:cR.value,s:cS.value},
+      sw:swatches.map(i=>i.value)};
+  }
+  function apply(st){
+    if(!st)return;
+    if(st.t)editables.forEach(el=>{if(st.t[el.dataset.k]!==undefined)el.innerHTML=st.t[el.dataset.k]});
+    slots.forEach(s=>setImg(s,st.img&&st.img[s.dataset.slot]));
+    if(st.step)stage.querySelectorAll('.step').forEach(e=>e.classList.toggle('on',e.dataset.step===st.step));
+    if(st.vars){cL.value=st.vars.l;cR.value=st.vars.r;cS.value=st.vars.s;applyVars()}
+    if(st.sw)swatches.forEach((i,n)=>{if(st.sw[n]){i.value=st.sw[n];i.parentElement.style.background=st.sw[n]}});
+  }
+  let timer;
+  function save(){clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(collect()))}catch(e){console.warn('자동 저장 실패(용량 초과?)',e)}},300)}
+  function applyVars(){
+    root.style.setProperty('--accent-l',cL.value);
+    root.style.setProperty('--accent-r',cR.value);
+    root.style.setProperty('--sub-r',cS.value);
+  }
+
+  /* ---------- 이미지 슬롯 ---------- */
+  function setImg(slot,url){
+    if(url){slot.style.backgroundImage='url("'+url+'")';slot.dataset.img=url;slot.classList.add('has')}
+    else{slot.style.backgroundImage='';delete slot.dataset.img;slot.classList.remove('has')}
+  }
+  function readFile(file,cb){
+    if(!file||!file.type.startsWith('image/'))return;
+    const fr=new FileReader();
+    fr.onload=()=>{ // 용량 절약을 위해 긴 변 1200px로 축소
+      const im=new Image();
+      im.onload=()=>{
+        const m=1200,r=Math.min(1,m/Math.max(im.width,im.height));
+        const c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        cb(c.toDataURL('image/jpeg',.88));
+      };
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  const pick=document.getElementById('filePick');let target=null;
+  slots.forEach(s=>{
+    s.addEventListener('click',e=>{
+      if(e.target.classList.contains('clr')){setImg(s,null);save();return}
+      target=s;pick.value='';pick.click();
+    });
+    s.addEventListener('dragover',e=>{e.preventDefault();s.classList.add('over')});
+    s.addEventListener('dragleave',()=>s.classList.remove('over'));
+    s.addEventListener('drop',e=>{
+      e.preventDefault();s.classList.remove('over');
+      readFile(e.dataTransfer.files[0],u=>{setImg(s,u);save()});
+    });
+  });
+  pick.addEventListener('change',()=>{
+    if(target)readFile(pick.files[0],u=>{setImg(target,u);save()});
+  });
+
+  /* ---------- 텍스트 편집 ---------- */
+  stage.addEventListener('input',save);
+  stage.addEventListener('paste',e=>{ // 서식 없이 붙여넣기
+    const el=e.target.closest&&e.target.closest('[contenteditable]');if(!el)return;
+    e.preventDefault();
+    document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'));
+  });
+  // 관계 단계 : 더블클릭 대신 Alt+클릭 없이 한 번 클릭으로 활성화(글자 수정은 활성 후 한 번 더 클릭)
+  stage.querySelectorAll('.step').forEach(el=>{
+    el.addEventListener('mousedown',()=>{
+      stage.querySelectorAll('.step').forEach(x=>x.classList.toggle('on',x===el));save();
+    });
+  });
+
+  /* ---------- 색 ---------- */
+  [cL,cR,cS].forEach(i=>i.addEventListener('input',()=>{applyVars();save()}));
+  swatches.forEach(i=>i.addEventListener('input',()=>{i.parentElement.style.background=i.value;save()}));
+
+  /* ---------- 버튼 ---------- */
+  document.getElementById('btnPng').onclick=async()=>{
+    if(typeof html2canvas==='undefined'){alert('html2canvas를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return}
+    document.activeElement&&document.activeElement.blur();
+    stage.classList.add('exporting');
+    try{
+      const c=await html2canvas(stage,{scale:2,backgroundColor:'#fff',useCORS:true,width:1400,height:1050,
+        onclone:doc=>{const sc=doc.getElementById('scaler');sc.style.transform='none';sc.style.width='1400px';sc.style.height='1050px'}});
+      const a=document.createElement('a');a.download='PAIR_sheet.png';a.href=c.toDataURL('image/png');a.click();
+    }catch(e){alert('저장 중 오류: '+e.message)}
+    stage.classList.remove('exporting');
+  };
+  document.getElementById('btnSave').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(collect(),null,1)],{type:'application/json'}));
+    a.download='pair-sheet.json';a.click();
+  };
+  const fj=document.getElementById('fileJson');
+  document.getElementById('btnLoad').onclick=()=>{fj.value='';fj.click()};
+  fj.onchange=()=>{
+    const f=fj.files[0];if(!f)return;
+    f.text().then(t=>{try{apply(JSON.parse(t));save()}catch(e){alert('불러올 수 없는 파일이에요.')}});
+  };
+  document.getElementById('btnReset').onclick=()=>{
+    if(!confirm('모든 편집 내용을 처음 상태로 되돌릴까요?'))return;
+    localStorage.removeItem(KEY);
+    editables.forEach(el=>el.innerHTML=defaults[el.dataset.k]);
+    slots.forEach(s=>setImg(s,null));
+    cL.value=cR.value='#F55151';cS.value='#7AB7A5';applyVars();
+    swatches.forEach((i,n)=>{i.value=defaultSw[n];i.parentElement.style.background=defaultSw[n]});
+    stage.querySelectorAll('.step').forEach(e=>e.classList.toggle('on',e.dataset.step==='3'));
+  };
+
+  /* ---------- 시작 시 복원 ---------- */
+  try{apply(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+})();
+</script>
+</body>
+</html>
